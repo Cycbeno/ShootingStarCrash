@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Starfall: a Christmas crash game. Ride a shooting star and cash out before it crashes, burns out or vanishes into space. Play credits only.">
+<meta property="og:title" content="Starfall: a Christmas crash game">
+<meta property="og:description" content="Ride a shooting star across a Christmas night sky or deep space, and cash out before it crashes. Play credits only.">
+<meta name="theme-color" content="#07051a">
+<title>Starfall Christmas Crash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a festive night-time arcade game
+   IDEA a shooting star racing across a Christmas night, worth more the longer it burns
+   PICTURE the live canvas: the star, its golden trail curve and the world behind it (deep space or earth sky)
+   COLOUR night ground, gold star, holly green for bet, ember red for crash, ice white text
+   TYPE Mountains of Christmas for the title, Outfit for numbers and UI
+   LAYOUT laptop: stage left, bet panel right; phone: title, stage, controls stacked */
+:root{color-scheme:dark}
+body[data-world=space]{--bg:#07051a;--panel:#120d2e;--edge:#2c2461;--ink:#f4f0ff;--mute:#a69fd0;--gold:#ffcc4d}
+body[data-world=sky]{--bg:#061325;--panel:#0d2142;--edge:#234170;--ink:#f2f7ff;--mute:#9db4d6;--gold:#ffd166}
+:root{--go:#21a65b;--go2:#178a4a;--out:#ff9f1c;--stop:#e0414b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip;transition:background .4s}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-block:20px 32px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-bottom:14px}
+h1{font:700 clamp(30px,5vw,44px)/1.05 "Mountains of Christmas",cursive;margin:0;letter-spacing:-.01em;color:var(--gold)}
+h1 small{display:block;font:400 14px/1.3 Outfit,sans-serif;color:var(--mute);letter-spacing:0}
+.seg{display:flex;background:var(--panel);border:1px solid var(--edge);border-radius:999px;padding:4px}
+.seg button{font:600 14px Outfit,sans-serif;color:var(--mute);background:none;border:0;border-radius:999px;padding:9px 16px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1a1300}
+.seg button:focus-visible,.btn:focus-visible,.chip:focus-visible,.step:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.game{display:grid;gap:16px}
+@media(min-width:900px){.game{grid-template-columns:minmax(0,1fr) 330px}}
+.hist{display:flex;gap:6px;overflow:hidden;margin-bottom:10px;mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.pill{flex:none;font:600 13px Outfit,sans-serif;padding:3px 10px;border-radius:999px;white-space:nowrap;background:var(--panel);border:1px solid var(--edge);font-variant-numeric:tabular-nums}
+.pill.lo{color:#7cc4ff}.pill.mid{color:#c49bff}.pill.hi{color:#ff6b7a;border-color:#6b2a3a}
+.stage{position:relative;height:clamp(300px,58vh,580px);border-radius:20px;overflow:hidden;border:1px solid var(--edge);background:#000}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;inset:0;display:grid;place-content:end;justify-items:end;text-align:right;pointer-events:none;padding:16px 22px 26px}
+body[data-world=space] .hud{place-content:start end;justify-items:end;text-align:right;padding:18px 22px}
+body[data-world=sky] .hud{place-content:center;justify-items:center;text-align:center;padding:16% 16px 16px}
+body .hud.mid{padding:16px;place-content:center;justify-items:center;text-align:center}
+.hud .lab{font:600 15px Outfit,sans-serif;color:#e8e6ff;text-shadow:0 2px 8px #000}
+.hud .big{font:800 clamp(44px,9vw,92px)/1 Outfit,sans-serif;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.7),0 4px 24px rgba(0,0,0,.7)}
+.hud .big.fly{color:var(--gold)}.hud .big.dead{color:#ff5a64}
+.bar{width:min(240px,60vw);height:6px;border-radius:6px;background:rgba(255,255,255,.15);margin:12px auto 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);width:100%}
+.toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);font:600 14px Outfit,sans-serif;padding:8px 16px;border-radius:999px;white-space:nowrap;background:rgba(10,10,20,.75);border:1px solid rgba(255,255,255,.15);transition:opacity .3s}
+.toast.win{color:#6ff0a3}.toast.lose{color:#ff8a92}
+.side{display:grid;gap:14px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:16px}
+.bal{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bal b{font:800 28px Outfit,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold)}
+.lbl{font-size:14px;color:var(--mute)}
+.stepper{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:6px;margin:8px 0}
+.step{background:var(--bg);border:1px solid var(--edge);color:var(--ink);border-radius:12px;font:600 22px Outfit,sans-serif;cursor:pointer;min-height:48px}
+.stepper input,.auto input{width:100%;background:var(--bg);border:1px solid var(--edge);color:var(--ink);border-radius:12px;font:800 20px Outfit,sans-serif;text-align:center;min-height:48px;font-variant-numeric:tabular-nums}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.chip{background:none;border:1px solid var(--edge);color:var(--ink);border-radius:10px;padding:8px 0;font:600 14px Outfit,sans-serif;cursor:pointer;min-height:40px}
+.chip:hover,.step:hover{border-color:var(--gold)}
+.auto{display:flex;align-items:center;gap:10px;margin-top:12px}
+.auto label{display:flex;align-items:center;gap:8px;font-size:15px;flex:1;cursor:pointer}
+.auto input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--gold)}
+.auto input[type=number]{width:96px;font-size:17px;min-height:42px}
+.btn{width:100%;margin-top:14px;border:0;border-radius:16px;min-height:72px;font:800 20px/1.15 Outfit,sans-serif;color:#fff;cursor:pointer;background:var(--go);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);transition:transform .06s}
+.btn small{display:block;font:600 14px Outfit,sans-serif;opacity:.9}
+.btn:active{transform:translateY(2px)}
+.btn.out{background:linear-gradient(#ffb547,var(--out));color:#2a1500}
+.btn.stop{background:var(--stop)}
+.btn.wait{background:var(--go2)}
+.log{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
+.log li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--edge);font-variant-numeric:tabular-nums}
+.log .w{color:#6ff0a3}.log .l{color:#ff8a92}
+.refill{margin-top:10px;width:100%;background:none;border:1px dashed var(--gold);color:var(--gold);border-radius:12px;padding:10px;font:600 15px Outfit,sans-serif;cursor:pointer}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+@media(max-width:600px){.stage{height:280px}.btn{min-height:64px}.side .card:first-child{order:2}.side .card:last-child{order:3}h1 small{font-size:13px}}
+</style>
+
+</head>
+<body data-world="space">
+<div class="wrap">
+  <header>
+    <h1>Starfall<small>Ride the Christmas shooting star. Cash out before it crashes, burns out or vanishes into space.</small></h1>
+    <div class="seg" role="group" aria-label="Theme">
+      <button id="tSpace" aria-pressed="true">Deep space</button>
+      <button id="tSky" aria-pressed="false">Earth sky</button>
+    </div>
+  </header>
+
+  <div class="game">
+    <div>
+      <div class="hist" id="hist" aria-label="Recent rounds"></div>
+      <div class="stage" id="stage">
+        <canvas id="cv"></canvas>
+        <div class="hud mid" id="hud">
+          <div class="lab" id="lab">Next star launches in</div>
+          <div class="big" id="big">5.0s</div>
+          <div class="bar" id="barW"><i id="bar"></i></div>
+        </div>
+        <div class="toast" id="toast" style="opacity:0"></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card">
+        <div class="bal"><span class="lbl">Balance</span><b id="bal">1,000.00</b></div>
+        <button class="refill" id="refill" hidden>Refill to 1,000 credits</button>
+      </div>
+      <div class="card">
+        <span class="lbl">Bet amount</span>
+        <div class="stepper">
+          <button class="step" id="minus" aria-label="Decrease bet">−</button>
+          <input id="amt" type="number" inputmode="decimal" min="1" step="1" value="50" aria-label="Bet amount">
+          <button class="step" id="plus" aria-label="Increase bet">+</button>
+        </div>
+        <div class="chips">
+          <button class="chip" data-v="10">10</button><button class="chip" data-v="50">50</button>
+          <button class="chip" data-v="100">100</button><button class="chip" data-v="250">250</button>
+        </div>
+        <div class="auto">
+          <label for="autoOn"><input type="checkbox" id="autoOn"> Auto cash out at</label>
+          <input id="autoX" type="number" min="1.01" step="0.1" value="2.00" aria-label="Auto cash-out multiplier">
+        </div>
+        <button class="btn" id="go">Bet<small>50.00</small></button>
+        <p class="note">Play credits only. Press Space to bet or cash out.</p>
+      </div>
+      <div class="card">
+        <span class="lbl">Your rounds</span>
+        <ul class="log" id="log"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+const fmt=n=>n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const K=0.085, BET_TIME=5, CRASH_TIME=3;
+
+let S={balance:1000,theme:'space',history:[1.42,3.87,1.03,12.6,2.15,1.88,5.4,1.21,2.77,1.09,24.3,1.6],log:[]};
+let W=0,H=0,DPR=1,bg=null,lights=[],stars=[],rocks=[],snow=[],twinkles=[],parts=[];
+let phase='betting',timer=BET_TIME,flyT=0,mult=1,crashAt=1;
+let bet=null,queued=null,cashed=null,toastT=0;
+
+function start(data){
+  if(data&&typeof data.balance==='number')S=Object.assign(S,data);
+  else{try{const t=localStorage.getItem('starfall-theme');if(t)S.theme=t}catch(e){}}
+  setTheme(S.theme);renderHist();renderLog();ui();
+  const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+  let last=performance.now();
+  const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;tick(dt);draw(dt);requestAnimationFrame(loop)};
+  requestAnimationFrame(loop);
+}
+window.claude?.hot?.snapshot?.(()=>S);
+
+/* ---------- theme ---------- */
+function setTheme(t){
+  S.theme=t;document.body.dataset.world=t;
+  $('tSpace').setAttribute('aria-pressed',t==='space');$('tSky').setAttribute('aria-pressed',t==='sky');
+  try{localStorage.setItem('starfall-theme',t)}catch(e){}
+  if(W)buildBg();
+}
+$('tSpace').onclick=()=>setTheme('space');$('tSky').onclick=()=>setTheme('sky');
+
+function resize(){
+  DPR=Math.min(2,window.devicePixelRatio||1);W=stage.clientWidth;H=stage.clientHeight;
+  cv.width=W*DPR;cv.height=H*DPR;buildBg();
+}
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+
+function buildBg(){
+  seed=11;bg=document.createElement('canvas');bg.width=W*DPR;bg.height=H*DPR;
+  const g=bg.getContext('2d');g.scale(DPR,DPR);
+  stars=[];rocks=[];snow=[];twinkles=[];lights=[];
+  if(S.theme==='space')spaceBg(g);else skyBg(g);
+}
+function spaceBg(g){
+  let gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#0a0624');gr.addColorStop(1,'#050310');
+  g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='lighter';
+  [[.25,.3,.55,'rgba(176,40,120,.32)'],[.7,.2,.45,'rgba(30,150,170,.26)'],[.55,.75,.5,'rgba(90,50,200,.28)'],[.1,.8,.35,'rgba(200,60,60,.2)']].forEach(([x,y,r,c])=>{
+    const rr=r*Math.max(W,H),n=g.createRadialGradient(x*W,y*H,0,x*W,y*H,rr);n.addColorStop(0,c);n.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=n;g.fillRect(0,0,W,H)});
+  for(let i=0;i<500;i++){g.fillStyle=`rgba(255,255,255,${rnd()*.5})`;g.fillRect(rnd()*W,rnd()*H,rnd()<.9?1:1.6,rnd()<.9?1:1.6)}
+  // spiral galaxy
+  g.save();g.translate(W*.2,H*.22);g.rotate(-.5);
+  for(let i=0;i<260;i++){const a=i*.09,d=a*3.2*(W/900+.4);for(const s of[0,Math.PI]){g.fillStyle=`rgba(220,200,255,${.5-i/600})`;g.fillRect(Math.cos(a+s)*d*1.8,Math.sin(a+s)*d*.6,1.4,1.4)}}
+  const core=g.createRadialGradient(0,0,0,0,0,18);core.addColorStop(0,'rgba(255,240,220,.9)');core.addColorStop(1,'rgba(255,200,255,0)');g.fillStyle=core;g.fillRect(-20,-20,40,40);g.restore();
+  g.globalCompositeOperation='source-over';
+  // red ornament planet with golden ring
+  const pr=Math.min(W,H)*.2,px=W*.86,py=H*.82;
+  g.save();g.translate(px,py);g.rotate(-.35);
+  g.strokeStyle='rgba(255,204,77,.55)';g.lineWidth=pr*.14;g.beginPath();g.ellipse(0,0,pr*1.7,pr*.38,0,Math.PI,2*Math.PI);g.stroke();
+  const pg=g.createRadialGradient(-pr*.4,-pr*.4,pr*.1,0,0,pr);pg.addColorStop(0,'#ff6b6b');pg.addColorStop(.55,'#b3122a');pg.addColorStop(1,'#3a0410');
+  g.fillStyle=pg;g.beginPath();g.arc(0,0,pr,0,7);g.fill();
+  g.strokeStyle='rgba(255,220,140,.25)';g.lineWidth=pr*.08;for(const k of[-.35,.1,.5]){g.beginPath();g.ellipse(0,pr*k,pr*Math.sqrt(1-k*k),pr*.12,0,0,Math.PI);g.stroke()}
+  g.strokeStyle='rgba(255,204,77,.75)';g.lineWidth=pr*.14;g.beginPath();g.ellipse(0,0,pr*1.7,pr*.38,0,0,Math.PI);g.stroke();
+  g.restore();
+  for(let i=0;i<150;i++)stars.push({x:rnd()*W,y:rnd()*H,z:.8+rnd()*1.4,t:rnd()*6});
+  for(let i=0;i<3;i++)rocks.push({x:rnd()*W,y:rnd()*H*.6,r:5+rnd()*9,vx:(rnd()-.5)*14,vy:(rnd()-.5)*6,rot:0,vr:(rnd()-.5)*.6,sh:mkShape()});
+}
+function hill(g,base,amp,freq,ph,col){
+  g.fillStyle=col;g.beginPath();g.moveTo(0,H);
+  for(let x=0;x<=W;x+=8)g.lineTo(x,base-Math.sin(x*freq+ph)*amp-Math.sin(x*freq*2.3+ph)*amp*.35);
+  g.lineTo(W,H);g.fill();
+}
+const hy=(base,amp,freq,ph,x)=>base-Math.sin(x*freq+ph)*amp-Math.sin(x*freq*2.3+ph)*amp*.35;
+function pine(g,x,y,h,c){
+  for(let i=0;i<3;i++){const w=h*(.42-i*.09),top=y-h*(.38+i*.24);
+    g.fillStyle=c;g.beginPath();g.moveTo(x,top-h*.22);g.lineTo(x+w,top+h*.2);g.lineTo(x-w,top+h*.2);g.fill();
+    g.fillStyle='rgba(235,245,255,.85)';g.beginPath();g.moveTo(x,top-h*.22);g.lineTo(x+w*.4,top-h*.06);g.lineTo(x-w*.4,top-h*.06);g.fill()}
+  g.fillStyle='#2a1a10';g.fillRect(x-h*.04,y-h*.12,h*.08,h*.12);
+}
+function skyBg(g){
+  let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#030a1c');gr.addColorStop(.55,'#0e2552');gr.addColorStop(.8,'#2a4d86');
+  g.fillStyle=gr;g.fillRect(0,0,W,H);
+  for(let i=0;i<260;i++){g.fillStyle=`rgba(255,255,255,${rnd()*.6})`;g.fillRect(rnd()*W,rnd()*H*.7,1,1)}
+  for(let i=0;i<40;i++)twinkles.push({x:rnd()*W,y:rnd()*H*.6,t:rnd()*6,z:1+rnd()*1.3});
+  // aurora
+  g.save();g.globalCompositeOperation='lighter';g.filter='blur(18px)';
+  for(let k=0;k<3;k++){g.strokeStyle=`rgba(${60+k*30},${220-k*30},${160+k*20},.18)`;g.lineWidth=40-k*8;g.beginPath();
+    for(let x=-40;x<=W+40;x+=20)g.lineTo(x,H*(.18+k*.06)+Math.sin(x*.006+k)*H*.06);g.stroke()}
+  g.restore();
+  // moon
+  const mr=Math.min(W,H)*.07,mx=W*.84,my=H*.16;
+  const mg=g.createRadialGradient(mx,my,mr*.5,mx,my,mr*4);mg.addColorStop(0,'rgba(255,248,220,.35)');mg.addColorStop(1,'rgba(255,248,220,0)');g.fillStyle=mg;g.fillRect(0,0,W,H);
+  g.fillStyle='#f7f1dc';g.beginPath();g.arc(mx,my,mr,0,7);g.fill();
+  g.fillStyle='rgba(180,170,150,.35)';[[-.3,-.2,.22],[.3,.25,.16],[.1,-.45,.1]].forEach(([a,b,r])=>{g.beginPath();g.arc(mx+a*mr,my+b*mr,r*mr,0,7);g.fill()});
+  // hills
+  const sc=Math.max(.6,Math.min(1.3,H/480));
+  hill(g,H*.80,H*.05,.006,1,'#1c3563');
+  for(let x=10;x<W;x+=18+rnd()*28)pine(g,x,hy(H*.80,H*.05,.006,1,x)+4,(26+rnd()*18)*sc,'#0f2440');
+  hill(g,H*.88,H*.035,.009,3,'#b9cbe6');
+  const ng=g.createLinearGradient(0,H*.9,0,H);ng.addColorStop(0,'#eef4fc');ng.addColorStop(1,'#c9d8ee');
+  hill(g,H*.95,H*.02,.012,5,ng);
+  // cabin
+  const cx=W*.74,cy=hy(H*.88,H*.035,.009,3,cx)+6,cw=70*sc,ch=44*sc;
+  g.fillStyle='#4a2a1c';g.fillRect(cx-cw/2,cy-ch,cw,ch);
+  g.fillStyle='#2c160e';g.beginPath();g.moveTo(cx-cw*.62,cy-ch);g.lineTo(cx,cy-ch*1.75);g.lineTo(cx+cw*.62,cy-ch);g.fill();
+  g.fillStyle='#f2f7ff';g.beginPath();g.moveTo(cx-cw*.66,cy-ch*.98);g.lineTo(cx,cy-ch*1.8);g.lineTo(cx+cw*.66,cy-ch*.98);g.lineTo(cx+cw*.5,cy-ch*1.12);g.lineTo(cx,cy-ch*1.6);g.lineTo(cx-cw*.5,cy-ch*1.12);g.fill();
+  g.save();g.shadowColor='#ffb347';g.shadowBlur=18*sc;g.fillStyle='#ffd27a';
+  g.fillRect(cx-cw*.36,cy-ch*.7,cw*.22,ch*.3);g.fillRect(cx+cw*.14,cy-ch*.7,cw*.22,ch*.3);g.restore();
+  g.fillStyle='#2c160e';g.fillRect(cx-cw*.08,cy-ch*.48,cw*.16,ch*.48);
+  // christmas tree with lights
+  const tx=W*.88,ty=hy(H*.88,H*.035,.009,3,tx)+8,th=96*sc;
+  pine(g,tx,ty,th,'#14532d');
+  for(let i=0;i<14;i++){const f=rnd(),yy=ty-th*(.2+f*.72),w=th*.38*(1-f*.8);lights.push({x:tx+(rnd()*2-1)*w*.8,y:yy,c:['#ff4d5e','#ffd166','#4dd0ff','#7dffa1'][i%4],t:rnd()*6})}
+  lights.push({x:tx,y:ty-th*1.08,c:'#ffd166',t:0,top:1});
+  for(let i=0;i<90;i++)snow.push({x:rnd()*W,y:rnd()*H,r:.6+rnd()*2,v:12+rnd()*30,w:rnd()*6});
+}
+
+/* ---------- star drawing ---------- */
+function starPath(c,x,y,R,r,rot){c.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5-Math.PI/2,d=i%2?r:R;c.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d)}c.closePath()}
+function drawMeteor(x,y,ang,len,k){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.globalCompositeOperation='lighter';
+  const flick=.9+Math.random()*.2,L=len*flick;
+  const tail=(w,l,stops)=>{const g=ctx.createLinearGradient(0,0,-l,0);stops.forEach(([o,c])=>g.addColorStop(o,c));ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(0,-w);ctx.lineTo(-l,0);ctx.lineTo(0,w);ctx.arc(0,0,w,Math.PI/2,-Math.PI/2,true);ctx.fill()};
+  // faint ionised wake, then the hot core streak
+  tail(11*k,L*1.25,[[0,'rgba(140,190,255,.28)'],[.35,'rgba(110,160,255,.10)'],[1,'rgba(90,130,255,0)']]);
+  tail(4.5*k,L,[[0,'rgba(220,240,255,.75)'],[.3,'rgba(170,215,255,.32)'],[1,'rgba(140,200,255,0)']]);
+  tail(1.6*k,L*.7,[[0,'rgba(255,255,255,1)'],[.25,'rgba(255,250,235,.8)'],[1,'rgba(255,240,210,0)']]);
+  const h=ctx.createRadialGradient(0,0,0,0,0,30*k);
+  h.addColorStop(0,'rgba(255,255,255,1)');h.addColorStop(.08,'rgba(255,255,255,.95)');h.addColorStop(.25,'rgba(190,225,255,.35)');h.addColorStop(1,'rgba(120,170,255,0)');
+  ctx.fillStyle=h;ctx.beginPath();ctx.arc(0,0,30*k,0,7);ctx.fill();
+  ctx.restore();
+}
+function drawGlint(x,y,now){
+  const a=.55+.45*Math.sin(now*3);ctx.save();ctx.globalCompositeOperation='lighter';
+  const h=ctx.createRadialGradient(x,y,0,x,y,14);h.addColorStop(0,`rgba(255,255,255,${a})`);h.addColorStop(.3,`rgba(190,220,255,${a*.4})`);h.addColorStop(1,'rgba(150,190,255,0)');
+  ctx.fillStyle=h;ctx.beginPath();ctx.arc(x,y,14,0,7);ctx.fill();
+  ctx.strokeStyle=`rgba(220,235,255,${a*.5})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-16,y);ctx.lineTo(x+16,y);ctx.moveTo(x,y-16);ctx.lineTo(x,y+16);ctx.stroke();ctx.restore();
+}
+const DUST=['#ffffff','#e6f1ff','#cfe3ff','#fff1d6'],FIRE=['#ffffff','#fff3c4','#ffc66b','#ff8a3d','#bfe0ff'];
+function spawn(x,y,vx,vy,n,spd,life,pal=DUST,sz=1.4){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=Math.random()*spd;parts.push({x,y,vx:vx+Math.cos(a)*v,vy:vy+Math.sin(a)*v,l:life*(.5+Math.random()*.6),m:life,c:pal[Math.random()*pal.length|0],s:.6+Math.random()*sz})}if(parts.length>500)parts.splice(0,parts.length-500)}
+let flash=null;
+
+/* ---------- geometry ---------- */
+const mAt=t=>Math.exp(K*t);
+const plot=()=>({l:Math.max(44,W*.06),r:W-Math.max(30,W*.08),t:H*.1,b:H*.76});
+let head={x:0,y:0,k:1,ang:.4},crashKind='',rock=null;
+const meteorScale=()=>Math.min(1.5,Math.max(.8,W/650));
+// Deep space: the star starts close to the viewer and curves away to a far vanishing point
+const SP=()=>({a:{x:W*.08,y:H*.92},c:{x:W*.12,y:H*.36},v:{x:W*.56,y:H*.46}});
+const prog=m=>1-Math.pow(m,-1.4);
+function bez(p){const {a,c,v}=SP(),u=1-p;return{x:u*u*a.x+2*u*p*c.x+p*p*v.x,y:u*u*a.y+2*u*p*c.y+p*p*v.y,
+  ang:Math.atan2(2*u*(c.y-a.y)+2*p*(v.y-c.y),2*u*(c.x-a.x)+2*p*(v.x-c.x)),k:Math.max(.1,1.6*(1-p)+.08)}}
+const mkShape=()=>Array.from({length:11},()=>.72+Math.random()*.38);
+function drawRock(x,y,r,rot,shape,alpha=1){
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.rotate(rot);
+  const g=ctx.createRadialGradient(-r*.4,-r*.4,r*.1,0,0,r*1.1);g.addColorStop(0,'#a2968b');g.addColorStop(.6,'#5b524c');g.addColorStop(1,'#231e1b');
+  ctx.fillStyle=g;ctx.beginPath();shape.forEach((f,i)=>{const a=i/shape.length*6.283;ctx.lineTo(Math.cos(a)*r*f,Math.sin(a)*r*f)});ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(25,20,18,.45)';[[.3,.2,.22],[-.35,.3,.15],[.05,-.4,.12]].forEach(([a,b,c])=>{ctx.beginPath();ctx.arc(a*r,b*r,c*r,0,7);ctx.fill()});
+  ctx.restore();
+}
+
+function draw(dt){
+  if(!bg)return;
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.drawImage(bg,0,0,W,H);
+  const now=performance.now()/1000;
+  if(S.theme==='space')drawSpace(dt,now);else drawSky(dt,now);
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l-=dt;if(p.l<=0){parts.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=12*dt;p.vx*=.98;p.vy*=.98;
+    ctx.globalAlpha=Math.max(0,p.l/p.m);ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}
+  ctx.globalAlpha=1;
+  if(flash&&phase==='crashed'){flash.t+=dt;const a=Math.max(0,1-flash.t*2.2),r=12+flash.t*160*flash.k;
+    if(a>0){ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(flash.x,flash.y,0,flash.x,flash.y,r);
+      g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.3,`rgba(255,200,120,${a*.6})`);g.addColorStop(1,'rgba(255,120,60,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(flash.x,flash.y,r,0,7);ctx.fill();ctx.restore()}}
+}
+
+/* Earth sky: the star crosses the sky almost level, then either dives to the ground or burns out */
+const pe=m=>1-Math.pow(m,-1.1);
+let dive=null;
+function skyPos(p){const f=q=>({x:W*(.03+.84*q),y:H*(.2+.08*q)+Math.sin(q*8)*H*.012}),a=f(p),c=f(p+.002);return{x:a.x,y:a.y,ang:Math.atan2(c.y-a.y,c.x-a.x)}}
+function drawSky(dt,now){
+  for(const t of twinkles){ctx.fillStyle=`rgba(255,255,255,${.4+.6*Math.abs(Math.sin(now*1.5+t.t))})`;ctx.fillRect(t.x,t.y,t.z,t.z)}
+  for(const L of lights){const a=.5+.5*Math.sin(now*3+L.t);ctx.save();ctx.shadowColor=L.c;ctx.shadowBlur=L.top?14:8;ctx.fillStyle=L.c;ctx.globalAlpha=L.top?1:.4+a*.6;
+    if(L.top){starPath(ctx,L.x,L.y,7,3,0);ctx.fill()}else{ctx.beginPath();ctx.arc(L.x,L.y,2.2,0,7);ctx.fill()}ctx.restore()}
+  const wind=phase==='flying'?-20-mult*6:-6;ctx.fillStyle='rgba(255,255,255,.85)';
+  for(const f of snow){f.y+=f.v*dt;f.x+=(wind+Math.sin(now+f.w)*8)*dt;if(f.y>H){f.y=-4;f.x=Math.random()*W}if(f.x<-4)f.x=W+4;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill()}
+  if(phase==='betting'){const b=skyPos(0);head={x:b.x+14,y:b.y,k:1,ang:0};drawGlint(head.x,head.y,now);return}
+  const sz=meteorScale(),p=pe(mult),b=skyPos(p),base=(180+Math.min(200,(mult-1)*45))*sz,ct=phase==='crashed'?CRASH_TIME-timer:0;
+  // the star's own fading wake across the sky
+  const wa=Math.max(0,1-ct*.5);ctx.save();ctx.lineCap='butt';let prev=skyPos(0);
+  for(let i=1;i<=80;i++){const c=skyPos(p*i/80);ctx.strokeStyle=`rgba(200,225,255,${(.02+.16*i/80)*wa})`;ctx.lineWidth=1+2.5*i/80;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(c.x,c.y);ctx.stroke();prev=c}
+  ctx.restore();
+  if(phase==='flying'){head={x:b.x,y:b.y,k:1,ang:b.ang};
+    if(Math.random()<.7)spawn(b.x-Math.cos(b.ang)*6,b.y-Math.sin(b.ang)*6,-Math.cos(b.ang)*50,-Math.sin(b.ang)*50,1,18,.6);
+    drawMeteor(b.x,b.y,b.ang,base,sz*(1+Math.min(.5,(mult-1)*.05)));return}
+  if(crashKind==='burn'){const a=Math.max(0,1-ct*1.3);
+    if(a>0){ctx.globalAlpha=a;drawMeteor(dive.x0+ct*70,dive.y0+ct*10,dive.ang,base*a,sz*(.5+.7*a));ctx.globalAlpha=1}}
+  else{const gy=H*.86,T=.7,f=Math.min(1,ct/T),dx=W*.1;
+    if(!dive.done){const x=dive.x0+dx*f,y=dive.y0+(gy-dive.y0)*f*f;
+      drawMeteor(x,y,Math.atan2(2*(gy-dive.y0)*f+1,dx),base*1.2,sz*1.15);
+      if(f>=1){dive.done=true;dive.gx=x;flash={x,y:gy,t:0,k:1.6};spawn(x,gy,0,-80,90,240,1.4,FIRE,2.2)}}
+    else{const a=Math.max(0,1-(ct-T)*.6),r=60*sz;ctx.save();ctx.globalCompositeOperation='lighter';
+      const g=ctx.createRadialGradient(dive.gx,gy,0,dive.gx,gy,r);g.addColorStop(0,`rgba(255,170,80,${.7*a})`);g.addColorStop(1,'rgba(255,90,40,0)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(dive.gx,gy,r,r*.45,0,0,7);ctx.fill();ctx.restore()}}
+}
+
+/* Deep space: the star races away into interstellar space */
+function drawSpace(dt,now){
+  const {a,v}=SP(),sp=phase==='flying'?.12+Math.min(1.6,mult*.06):.02;
+  for(const s of stars){const dx=s.x-v.x,dy=s.y-v.y;s.x+=dx*sp*dt;s.y+=dy*sp*dt;
+    if(s.x<-10||s.x>W+10||s.y<-10||s.y>H+10){s.x=v.x+(Math.random()-.5)*W*.4;s.y=v.y+(Math.random()-.5)*H*.4;continue}
+    const d=Math.hypot(dx,dy)/Math.max(W,H),al=Math.min(1,.15+d*1.8)*(.65+.35*Math.sin(now*2+s.t)),z=s.z*(.4+d*1.6),L=sp*.18;
+    if(phase==='flying'&&L*d>.004){ctx.strokeStyle=`rgba(255,255,255,${al})`;ctx.lineWidth=z;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-dx*L,s.y-dy*L);ctx.stroke()}
+    else{ctx.fillStyle=`rgba(255,255,255,${al})`;ctx.fillRect(s.x,s.y,z,z)}}
+  for(const r of rocks){r.x+=r.vx*dt;r.y+=r.vy*dt;r.rot+=r.vr*dt;if(r.x<-40)r.x=W+40;if(r.x>W+40)r.x=-40;if(r.y<-40)r.y=H+40;if(r.y>H+40)r.y=-40;drawRock(r.x,r.y,r.r,r.rot,r.sh,.85)}
+  if(phase==='betting'){const b=bez(0);head=b;drawGlint(a.x+10,a.y-10,now);return}
+  const sz=meteorScale();let p=prog(mult),alpha=1;
+  if(phase==='crashed'&&crashKind==='fade'){const ct=CRASH_TIME-timer;p=p+(1-p)*Math.min(1,ct*.9)*.7;alpha=Math.max(0,1-ct*.8)}
+  // faint wake left along the path, wide near the viewer and thin in the distance
+  ctx.save();ctx.lineCap='butt';
+  let prev=bez(0);for(let i=1;i<=80;i++){const b=bez(p*i/80);ctx.strokeStyle=`rgba(160,205,255,${(.05+.13*i/80)*alpha})`;ctx.lineWidth=Math.max(.6,5*b.k*sz);
+    ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(b.x,b.y);ctx.stroke();prev=b}
+  ctx.restore();
+  const b=bez(p);
+  if(phase==='flying'||(crashKind==='fade'&&alpha>0)||(crashKind==='hit'&&!rock.hit)){
+    head=b;const len=Math.min(Math.hypot(b.x-a.x,b.y-a.y)+20,240*b.k*sz);
+    if(phase==='flying'&&Math.random()<.6)spawn(b.x,b.y,-Math.cos(b.ang)*40*b.k,-Math.sin(b.ang)*40*b.k,1,12*b.k,.6);
+    ctx.globalAlpha=alpha;drawMeteor(b.x,b.y,b.ang,len,b.k*sz);ctx.globalAlpha=1}
+  if(phase==='crashed'&&crashKind==='hit'){rock.t+=dt;const f=Math.min(1,rock.t/.35),e=1-(1-f)**2;
+    const rx=rock.x0+(rock.tx-rock.x0)*e+(rock.hit?rock.vx*(rock.t-.35):0),ry=rock.y0+(rock.ty-rock.y0)*e+(rock.hit?rock.vy*(rock.t-.35):0);
+    if(f>=1&&!rock.hit){rock.hit=true;flash={x:rock.tx,y:rock.ty,t:0,k:Math.max(.5,head.k)};spawn(rock.tx,rock.ty,0,0,70,200*Math.max(.4,head.k),1.3,FIRE,2)}
+    drawRock(rx,ry,rock.r,rock.t*1.5,rock.sh,rock.hit?Math.max(0,1-(rock.t-.35)*.5):1)}
+}
+
+/* ---------- game flow ---------- */
+function genCrash(){const r=Math.random();return Math.max(1,Math.floor(97/(1-r))/100)}
+function tick(dt){
+  if(phase==='betting'){timer-=dt;if(timer<=0)launch()}
+  else if(phase==='flying'){flyT+=dt;mult=mAt(flyT);
+    if(bet&&!cashed&&bet.auto&&mult>=bet.auto&&bet.auto<crashAt)cashOut(bet.auto);
+    if(mult>=crashAt){mult=crashAt;crash()}}
+  else if(phase==='crashed'){timer-=dt;if(timer<=0)newRound()}
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
+  hud();
+}
+function newRound(){phase='betting';timer=BET_TIME;flyT=0;mult=1;cashed=null;bet=queued;queued=null;ui()}
+function launch(){phase='flying';flyT=0;mult=1;crashAt=genCrash();ui();if(crashAt<=1)crash()}
+function crash(){
+  phase='crashed';timer=CRASH_TIME;
+  flash=null;rock=null;
+  if(S.theme==='space'){crashKind=Math.random()<.5?'hit':'fade';
+    if(crashKind==='hit'){const side=Math.random()<.5?-1:1;rock={x0:side<0?-60:W+60,y0:head.y+(Math.random()-.5)*H*.5,tx:head.x,ty:head.y,t:0,hit:false,
+      r:Math.max(9,42*head.k*meteorScale()),sh:mkShape(),vx:-side*30,vy:(Math.random()-.5)*30}}
+  }else{crashKind=Math.random()<.5?'dive':'burn';dive={x0:head.x,y0:head.y,ang:head.ang,done:false,gx:0};
+    if(crashKind==='burn'){flash={x:head.x,y:head.y,t:0,k:.5};spawn(head.x,head.y,30,0,30,90,1,FIRE,1.4)}}
+  S.history.unshift(crashAt);S.history=S.history.slice(0,30);renderHist();
+  if(bet&&!cashed){S.log.unshift({b:bet.amt,x:crashAt,w:0});toast(`${endText()} at ${crashAt.toFixed(2)}×. Lost ${fmt(bet.amt)}`,'lose');renderLog()}
+  bet=null;ui();
+}
+const endText=()=>crashKind==='hit'?'Hit an asteroid':crashKind==='fade'?'Lost in deep space':crashKind==='dive'?'Crashed to earth':'Burned out';
+function cashOut(at){
+  const x=at||mult,win=Math.floor(bet.amt*x*100)/100;cashed={x,win};S.balance+=win;
+  S.log.unshift({b:bet.amt,x,w:win});renderLog();toast(`Cashed out at ${x.toFixed(2)}× · +${fmt(win)}`,'win');ui();
+}
+function amount(){return Math.max(1,Math.round((parseFloat($('amt').value)||0)*100)/100)}
+function autoX(){if(!$('autoOn').checked)return 0;const v=parseFloat($('autoX').value);return v>=1.01?v:0}
+function press(){
+  if(phase==='flying'&&bet&&!cashed)return cashOut();
+  if(phase==='betting'&&bet){S.balance+=bet.amt;bet=null;return ui()}
+  if(phase!=='betting'&&queued){S.balance+=queued.amt;queued=null;return ui()}
+  const a=amount();if(a>S.balance){toast('Not enough credits','lose');return}
+  S.balance-=a;const b={amt:a,auto:autoX()};if(phase==='betting')bet=b;else queued=b;ui();
+}
+$('go').onclick=press;
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT/.test(e.target.tagName)){e.preventDefault();press()}});
+$('minus').onclick=()=>{$('amt').value=Math.max(1,amount()-10);ui()};
+$('plus').onclick=()=>{$('amt').value=amount()+10;ui()};
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{$('amt').value=c.dataset.v;ui()});
+$('amt').oninput=ui;
+$('autoX').onchange=()=>{if(bet&&phase==='betting')bet.auto=autoX()};$('autoOn').onchange=$('autoX').onchange;
+$('refill').onclick=()=>{S.balance=1000;ui()};
+
+function ui(){
+  const b=$('go');let cls='',t='Bet',s=fmt(amount());
+  if(phase==='flying'&&bet&&!cashed){cls='out';t='Cash out';s=fmt(bet.amt*mult)}
+  else if(phase==='betting'&&bet){cls='stop';t='Cancel bet';s=fmt(bet.amt)+(bet.auto?` · auto ${bet.auto.toFixed(2)}×`:'')}
+  else if(phase!=='betting'&&queued){cls='wait';t='Waiting for next star';s='Tap to cancel'}
+  else if(phase!=='betting'){t='Bet next round';s=fmt(amount())}
+  b.className='btn '+cls;b.firstChild.nodeValue=t;b.lastChild.textContent=s;
+  $('bal').textContent=fmt(S.balance);$('refill').hidden=S.balance>=1;
+}
+function hud(){
+  const big=$('big'),lab=$('lab');
+  $('hud').classList.toggle('mid',phase==='betting');
+  if(phase==='betting'){lab.textContent='Next star launches in';big.textContent=Math.max(0,timer).toFixed(1)+'s';big.className='big';$('barW').hidden=false;$('bar').style.width=(timer/BET_TIME*100)+'%'}
+  else{$('barW').hidden=true;big.textContent=mult.toFixed(2)+'×';
+    if(phase==='flying'){big.className='big fly';lab.textContent=cashed?`You banked ${fmt(cashed.win)}`:'Shooting star';if(bet&&!cashed)$('go').lastChild.textContent=fmt(bet.amt*mult)}
+    else{big.className='big dead';lab.textContent=endText()}}
+}
+function toast(m,k){const t=$('toast');t.textContent=m;t.className='toast '+k;t.style.opacity=1;toastT=2.6}
+function renderHist(){$('hist').innerHTML=S.history.map(v=>`<span class="pill ${v<2?'lo':v<10?'mid':'hi'}">${v.toFixed(2)}×</span>`).join('')}
+function renderLog(){S.log=S.log.slice(0,6);$('log').innerHTML=S.log.length?S.log.map(r=>`<li><span>Bet ${fmt(r.b)} @ ${r.x.toFixed(2)}×</span><span class="${r.w?'w':'l'}">${r.w?'+'+fmt(r.w):'−'+fmt(r.b)}</span></li>`).join(''):'<li><span>No rounds yet. Place a bet to ride the next star.</span></li>'}
+
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
